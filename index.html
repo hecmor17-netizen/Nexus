@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NEXUS SCAN PRO - V12.8 ELITE</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    
+    <style>
+        :root { 
+            --cyber-yellow: #fff200; 
+            --tech-dark: #030305;
+            --tech-panel: rgba(15, 15, 25, 0.95);
+            --tech-red: #ff3333;
+            --tech-matrix: #000; /* Texto negro para fondo claro */
+            --input-bg-light: #f4f4f4; /* Fondo claro para input */
+            --btn-3d-light: rgba(255, 255, 255, 0.1);
+            --btn-3d-dark: rgba(0, 0, 0, 0.9);
+        }
+        
+        body { 
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            background: var(--tech-dark);
+            margin: 0; padding-top: 80px; min-height: 100vh; color: #fff;
+            overflow-x: hidden;
+            background-image: 
+                linear-gradient(rgba(255, 242, 0, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 242, 0, 0.04) 1px, transparent 1px),
+                radial-gradient(circle at 50% 0%, #15152a 0%, var(--tech-dark) 70%);
+            background-size: 30px 30px, 30px 30px, 100% 100%;
+        }
+
+        /* --- TOOLBAR NEXUS AMARILLA --- */
+        .toolbar {
+            position: fixed; top: 0; left: 0; right: 0; height: 65px;
+            background: rgba(0, 0, 0, 0.9); backdrop-filter: blur(20px);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 15px; z-index: 1000; border-bottom: 2px solid var(--cyber-yellow);
+            box-shadow: 0 5px 25px rgba(255, 242, 0, 0.2);
+        }
+
+        .toolbar-title { font-size: 10px; font-weight: 900; color: var(--cyber-yellow); letter-spacing: 3px; text-transform: uppercase; text-shadow: 0 0 10px var(--cyber-yellow); }
+        .toolbar-actions { display: flex; gap: 10px; }
+
+        .tool-btn {
+            border: 1px solid #000; border-radius: 8px; width: 44px; height: 44px;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            background: linear-gradient(145deg, #1f1f1f, #111);
+            box-shadow: 4px 4px 10px var(--btn-3d-dark), -2px -2px 8px var(--btn-3d-light);
+            position: relative;
+        }
+
+        .tool-btn:active { transform: scale(0.95); box-shadow: inset 3px 3px 6px var(--btn-3d-dark), inset -2px -2px 5px var(--btn-3d-light); }
+        .btn-edit.active { border-color: var(--cyber-yellow); box-shadow: 0 0 15px rgba(255, 242, 0, 0.5), inset 2px 2px 5px #000; }
+
+        /* Iconos CSS */
+        .icon-undo { width: 14px; height: 14px; border-top: 3px solid #f39c12; border-left: 3px solid #f39c12; transform: rotate(-45deg); position: relative; }
+        .icon-undo::after { content: ''; position: absolute; width: 8px; height: 8px; border-right: 3px solid #f39c12; border-bottom: 3px solid #f39c12; top: 2px; left: 2px; border-radius: 50%; }
+        .icon-edit { width: 15px; height: 5px; background: #fff; transform: rotate(-45deg); position: relative; }
+        .icon-edit::after { content: ''; position: absolute; top: -5px; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 7px solid #fff; }
+        .icon-delete { width: 18px; height: 18px; position: relative; }
+        .icon-delete::before, .icon-delete::after { content: ''; position: absolute; top: 50%; left: 50%; width: 100%; height: 3px; background: var(--tech-red); transform: translate(-50%, -50%) rotate(45deg); }
+        .icon-delete::after { transform: translate(-50%, -50%) rotate(-45deg); }
+
+        .btn-print { background: var(--cyber-yellow); color: #000; width: auto; padding: 0 15px; font-size: 12px; font-weight: 900; border: none; box-shadow: 0 0 10px rgba(255, 242, 0, 0.3); }
+        .btn-wsp { background: #00ff00; color: #000; width: auto; padding: 0 15px; font-size: 12px; font-weight: 900; border: none; }
+
+        /* --- CONTENEDOR CENTRAL UNIFICADO --- */
+        .main-card {
+            max-width: 400px; margin: 0 auto 20px; background: var(--tech-panel);
+            border-radius: 20px; padding: 10px; border: 2px solid var(--cyber-yellow);
+            box-shadow: 0 20px 50px rgba(255, 242, 0, 0.25);
+            backdrop-filter: blur(15px);
+            display: flex; flex-direction: column; gap: 10px;
+        }
+
+        .input-tabs { display: flex; gap: 5px; }
+        .tab-btn { 
+            flex: 1; padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05); 
+            background: #111; color: #555; font-weight: 900; font-size: 11px; cursor: pointer; transition: 0.3s;
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+        .tab-btn.active { color: var(--cyber-yellow); border-color: var(--cyber-yellow); background: rgba(255, 242, 0, 0.1); box-shadow: 0 0 15px rgba(255, 242, 0, 0.3); }
+
+        /* --- PANEL MANUAL CORREGIDO (FONDO CLARO) --- */
+        .manual-terminal {
+            background: var(--input-bg-light); border-radius: 12px; border: 1px solid #ccc;
+            padding: 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px;
+        }
+
+        #pasteArea {
+            width: 100%; height: 100px; border: none; background: transparent;
+            color: #000; /* Texto negro */
+            font-family: monospace; font-size: 14px; font-weight: 700; outline: none; resize: none;
+        }
+        #pasteArea::placeholder { color: #666; font-weight: 400; }
+
+        .load-data-btn {
+            width: 100%; padding: 12px; border-radius: 10px; border: none; 
+            background: var(--cyber-yellow); color: #000; font-weight: 900; font-size: 11px; 
+            cursor: pointer; text-transform: uppercase; letter-spacing: 1px;
+            box-shadow: 0 4px 10px rgba(255, 242, 0, 0.4);
+            transition: 0.2s;
+        }
+        .load-data-btn:active { transform: translateY(1px); box-shadow: 0 2px 5px rgba(255, 242, 0, 0.3); }
+
+        .upload-zone {
+            background: rgba(255, 242, 0, 0.03); border: 2px dashed rgba(255, 242, 0, 0.3); border-radius: 15px;
+            padding: 30px; text-align: center; cursor: pointer; transition: 0.2s;
+        }
+        .upload-zone:hover { border-color: var(--cyber-yellow); background: rgba(255, 242, 0, 0.08); }
+
+        /* --- TICKET IMPRESIÓN CORREGIDO (ESTRICTO 2 LÍNEAS) --- */
+        .ticket-preview { 
+            width: 58mm; background: white; padding: 4mm 1mm; box-sizing: border-box;
+            color: #000; border: 3px solid #000;
+        }
+
+        .header-ticket { text-align: center; border-bottom: 4px solid #000; margin-bottom: 4px; background: #000; color: #fff; padding: 6px 0; }
+        .header-ticket h2 { margin: 0; font-size: 20px; font-weight: 900; letter-spacing: 2px; }
+        #currentDate { margin: 2px 0; font-size: 17px; font-weight: 900; line-height: 1.1; }
+
+        .inventory-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .inventory-table tr { border-bottom: 1.5px solid #000; } 
+        .col-num { width: 18px; vertical-align: top; text-align: center; font-size: 11px; font-weight: 900; padding: 3px 0; border-right: 1px solid #000; }
+        
+        /* CORRECCIÓN ESTRICTA 2 LÍNEAS */
+        .col-text { 
+            padding: 3px; font-size: 12px; font-weight: 800; text-transform: uppercase; line-height: 1.1;
+            
+            /* Fuerza corte estricto */
+            word-break: break-all; 
+            display: -webkit-box;
+            -webkit-line-clamp: 2; /* LÍMITE ABSOLUTO */
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis; /* Puntos suspensivos si corta */
+            height: 2.2em; /* Altura fija para unir líneas */
+            max-height: 2.2em; 
+        }
+
+        .footer-ticket { background: #000; color: #fff; margin-top: 5px; font-size: 15px; text-align: center; padding: 10px 0; font-weight: 900; }
+        .copyright-footer { margin-top: 10px; font-size: 8px; text-align: center; font-weight: 900; letter-spacing: 1px; }
+
+        #status { text-align:center; font-size: 11px; font-weight: 900; margin: 15px 0; color: var(--cyber-yellow); text-transform: uppercase; text-shadow: 0 0 5px var(--cyber-yellow); }
+        #printImageWrapper { display: none; }
+
+        @media print {
+            .toolbar, .main-card, #status, .ticket-container { display: none !important; }
+            #printImageWrapper { display: block !important; width: 58mm; }
+            #printImageWrapper img { width: 100%; }
+        }
+    </style>
+</head>
+<body id="mainBody">
+
+<div class="toolbar">
+    <div class="toolbar-title">NEXUS SCAN 12.8</div>
+    <div class="toolbar-actions">
+        <button id="btnUndo" class="tool-btn" onclick="undoAction()"><div class="icon-undo"></div></button>
+        <button id="btnEditMode" class="tool-btn btn-edit" onclick="toggleEditMode()"><div class="icon-edit"></div></button>
+        <button class="tool-btn" onclick="resetList()"><div class="icon-delete"></div></button>
+        <button id="btnWsp" class="tool-btn btn-wsp" onclick="shareWsp()" style="display:none">WSP</button>
+        <button id="btnPrint" class="tool-btn btn-print" onclick="printTicket()" style="display:none">PRINT</button>
+    </div>
+</div>
+
+<div class="main-card">
+    <div class="input-tabs">
+        <button id="tabScan" class="tab-btn active" onclick="switchInput('scan')">CORE SCAN</button>
+        <button id="tabPaste" class="tab-btn" onclick="switchInput('paste')">MANUAL</button>
+    </div>
+
+    <div id="scanSection" class="upload-zone" onclick="document.getElementById('fileInput').click()">
+        <div style="width: 40px; height: 40px; border: 3px solid var(--cyber-yellow); margin: 0 auto; position: relative; box-shadow: 0 0 15px var(--cyber-yellow);">
+            <div style="position: absolute; width: 100%; height: 3px; background: var(--cyber-yellow); top: 50%; animation: scanLine 2s infinite; box-shadow: 0 0 10px var(--cyber-yellow);"></div>
+        </div>
+        <p style="font-size: 10px; font-weight: 900; color: #fff; margin-top:20px; letter-spacing: 1px;">SISTEMA DE CAPTURA ÓPTICA</p>
+        <input type="file" id="fileInput" accept="image/*" multiple style="display: none;">
+    </div>
+
+    <div id="pasteSection" class="manual-terminal" style="display:none;">
+        <textarea id="pasteArea" placeholder="Pegue la lista aquí..."></textarea>
+        <button class="load-data-btn" onclick="processPaste()">INYECTAR DATOS</button>
+    </div>
+
+</div>
+
+<div id="status">SISTEMA ONLINE</div>
+
+<div class="ticket-container" style="display:flex; justify-content:center;">
+    <div class="ticket-preview" id="ticketArea">
+        <div class="header-ticket">
+            <h2>INVENTARIO</h2>
+            <p id="currentDate"></p>
+        </div>
+        <table class="inventory-table" id="inventoryBody"></table>
+        <div class="footer-ticket" id="footer-ticket">TOTAL: 0 UNIDADES</div>
+        <div class="copyright-footer">
+            NEXUS SCAN PRO • VERSIÓN 12.8<br>
+            © 2026 DERECHOS RESERVADOS<br>HÉCTOR MORENO
+        </div>
+    </div>
+</div>
+
+<div id="printImageWrapper"></div>
+
+<style>
+    @keyframes scanLine {
+        0% { top: 0; }
+        50% { top: 100%; }
+        100% { top: 0; }
+    }
+</style>
+
+<script>
+    const inventoryBody = document.getElementById('inventoryBody');
+    const status = document.getElementById('status');
+    const btnPrint = document.getElementById('btnPrint');
+    const btnWsp = document.getElementById('btnWsp');
+    const footer = document.getElementById('footer-ticket');
+    const ticketArea = document.getElementById('ticketArea');
+    const body = document.getElementById('mainBody');
+
+    let itemsData = [];
+    let history = []; 
+    let isEditMode = false;
+
+    function saveHistory() {
+        history.push(JSON.stringify(itemsData));
+        if (history.length > 30) history.shift();
+    }
+
+    window.undoAction = () => {
+        if (history.length > 0) {
+            itemsData = JSON.parse(history.pop());
+            renderTable();
+            status.innerText = "REGISTRO RECUPERADO";
+        } else {
+            status.innerText = "HISTORIAL VACÍO";
+        }
+    };
+
+    function switchInput(mode) {
+        document.getElementById('tabScan').classList.toggle('active', mode === 'scan');
+        document.getElementById('tabPaste').classList.toggle('active', mode === 'paste');
+        document.getElementById('scanSection').style.display = mode === 'scan' ? 'block' : 'none';
+        document.getElementById('pasteSection').style.display = mode === 'paste' ? 'flex' : 'none';
+    }
+
+    function updateDate() {
+        const now = new Date();
+        const dias = ["DOMINGO", "LUNES", "MARTES", "MIÉRCOLES", "JUEVES", "VIERNES", "SÁBADO"];
+        document.getElementById('currentDate').innerHTML = `${dias[now.getDay()]}<br>${now.toLocaleDateString('es-ES')} - ${now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}`;
+    }
+    updateDate();
+
+    function processPaste() {
+        saveHistory();
+        const rawText = document.getElementById('pasteArea').value;
+        if (!rawText.trim()) return;
+        const lines = rawText.split('\n').map(l => l.trim()).filter(l => l.length > 2).map(l => l.toUpperCase());
+        itemsData = [...itemsData, ...lines];
+        document.getElementById('pasteArea').value = "";
+        renderTable();
+        showControlButtons();
+    }
+
+    document.getElementById('fileInput').addEventListener('change', async (e) => {
+        saveHistory();
+        const files = Array.from(e.target.files);
+        status.innerText = "ESCANEANDO DATOS...";
+        for (const file of files) { await processOCR(file); }
+        status.innerText = "PROCESO COMPLETADO";
+        showControlButtons();
+    });
+
+    async function processOCR(file) {
+        let worker;
+        try {
+            worker = await Tesseract.createWorker('spa');
+            const { data } = await worker.recognize(file);
+            const lines = data.lines.map(l => l.text.trim()).filter(t => t.length > 2).map(t => t.toUpperCase());
+            itemsData = [...itemsData, ...lines];
+            renderTable();
+        } catch (err) { status.innerText = "FALLO EN LECTURA"; }
+        finally { if(worker) await worker.terminate(); }
+    }
+
+    function renderTable() {
+        inventoryBody.innerHTML = "";
+        itemsData.forEach((text, index) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td class="col-num">${index+1}</td><td class="col-text" onclick="editLine(${index})">${text}</td><td style="width:20px; text-align:right;"><button class="btn-delete" style="display:none; background:#ff3333; color:#fff; border:none; border-radius:4px; font-weight:900; padding: 2px 5px;" onclick="deleteLine(${index})">X</button></td>`;
+            inventoryBody.appendChild(tr);
+        });
+        footer.innerHTML = `TOTAL: ${itemsData.length} UNIDADES`;
+    }
+
+    function showControlButtons() {
+        if(itemsData.length > 0) {
+            btnPrint.style.display = "flex";
+            btnWsp.style.display = "flex";
+        }
+    }
+
+    window.toggleEditMode = () => {
+        isEditMode = !isEditMode;
+        body.classList.toggle('edit-active', isEditMode);
+        document.getElementById('btnEditMode').classList.toggle('active', isEditMode);
+        const delBtns = document.querySelectorAll('.btn-delete');
+        delBtns.forEach(b => b.style.display = isEditMode ? 'inline-block' : 'none');
+    };
+
+    window.resetList = () => {
+        if(confirm("¿RESETEAR SISTEMA COMPLETO?")) {
+            saveHistory();
+            itemsData = [];
+            renderTable();
+            btnPrint.style.display = "none";
+            btnWsp.style.display = "none";
+        }
+    };
+
+    window.deleteLine = (index) => {
+        saveHistory();
+        itemsData.splice(index, 1);
+        renderTable();
+    };
+
+    window.editLine = (index) => {
+        if(!isEditMode) return;
+        saveHistory();
+        const newText = prompt("MODIFICAR REGISTRO:", itemsData[index]);
+        if (newText) {
+            itemsData[index] = newText.toUpperCase().trim();
+            renderTable();
+        }
+    };
+
+    async function capture() {
+        const wasInEdit = isEditMode;
+        if(wasInEdit) toggleEditMode();
+        const canvas = await html2canvas(ticketArea, { scale: 3, backgroundColor: "#ffffff" });
+        return canvas;
+    }
+
+    window.printTicket = async () => {
+        const canvas = await capture();
+        const wrapper = document.getElementById('printImageWrapper');
+        wrapper.innerHTML = '';
+        const img = new Image();
+        img.src = canvas.toDataURL('image/png');
+        wrapper.appendChild(img);
+        setTimeout(() => { window.print(); }, 500);
+    };
+
+    window.shareWsp = async () => {
+        const canvas = await capture();
+        canvas.toBlob(async (blob) => {
+            const file = new File([blob], `nexus_ticket.png`, { type: 'image/png' });
+            if (navigator.share) {
+                await navigator.share({ files: [file], title: 'NEXUS INVENTORY' });
+            }
+        }, 'image/png');
+    };
+</script>
+
+</body>
+</html>
